@@ -32,7 +32,7 @@ export default function Preloader() {
   return (
     <div
       aria-live="polite"
-      className={`fixed inset-0 z-50 flex flex-col justify-between bg-[#121316] p-6 text-white transition-opacity duration-500 md:p-10 ${
+      className={`fixed inset-0 z-50 flex flex-col justify-between bg-[#06070A] p-6 text-white transition-opacity duration-500 md:p-10 ${
         isComplete ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >

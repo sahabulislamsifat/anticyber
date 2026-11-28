@@ -5,7 +5,6 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   RenderMode,
-  SHOWCASE_CONFIG,
   SNEAKERS,
   ZoneBreakdown,
 } from "@/lib/sneakers";
@@ -34,10 +33,6 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
-const VOID_RGB = hexToRgb(SHOWCASE_CONFIG.backdropVoid);
-const MID_SLATE_RGB = hexToRgb(SHOWCASE_CONFIG.backdropMid);
-const SLATE_RGB = hexToRgb(SHOWCASE_CONFIG.backdropSlate);
-
 interface GlowProxy {
   rGlow: number;
   gGlow: number;
@@ -45,24 +40,6 @@ interface GlowProxy {
   rMid: number;
   gMid: number;
   bMid: number;
-  haloFade: number;
-}
-
-function smoothStep(edge0: number, edge1: number, x: number): number {
-  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
-
-function mixRgb(
-  a: [number, number, number],
-  b: [number, number, number],
-  t: number,
-): [number, number, number] {
-  return [
-    Math.round(a[0] + (b[0] - a[0]) * t),
-    Math.round(a[1] + (b[1] - a[1]) * t),
-    Math.round(a[2] + (b[2] - a[2]) * t),
-  ];
 }
 
 interface ZoneCalloutCardProps {
@@ -249,10 +226,7 @@ export default function ShowcaseOverlay() {
 
   const activeSku = SNEAKERS[activeIndex];
 
-  const backdropRef = useRef<HTMLDivElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
-  const watermarkRef = useRef<HTMLDivElement>(null);
-  const crosshairRef = useRef<HTMLDivElement>(null);
   const scanReadoutRef = useRef<HTMLSpanElement>(null);
   const scanBarRef = useRef<HTMLDivElement>(null);
   const scrollMeterRef = useRef<HTMLDivElement>(null);
@@ -266,17 +240,12 @@ export default function ShowcaseOverlay() {
     rMid: initialMidRgb[0],
     gMid: initialMidRgb[1],
     bMid: initialMidRgb[2],
-    haloFade: 1,
   });
 
   const renderSpotlight = useRef(() => {
     if (!spotlightRef.current) return;
     const p = glowProxyRef.current;
-    // Act 1: 36% stageGlow -> 24% stageMid -> 0% void
-    // Act 2: fades smoothly down to a subtle 14% accent halo behind watermark
-    const alphaGlow = 0.14 + 0.22 * p.haloFade;
-    const alphaMid = 0.06 + 0.18 * p.haloFade;
-    spotlightRef.current.style.backgroundImage = `radial-gradient(ellipse 46% 52% at 50% 46%, rgba(${Math.round(p.rGlow)}, ${Math.round(p.gGlow)}, ${Math.round(p.bGlow)}, ${alphaGlow.toFixed(3)}) 0%, rgba(${Math.round(p.rMid)}, ${Math.round(p.gMid)}, ${Math.round(p.bMid)}, ${alphaMid.toFixed(3)}) 42%, rgba(6,7,10,0) 76%)`;
+    spotlightRef.current.style.backgroundImage = `radial-gradient(ellipse 46% 52% at 50% 46%, rgba(${Math.round(p.rGlow)}, ${Math.round(p.gGlow)}, ${Math.round(p.bGlow)}, 0.36) 0%, rgba(${Math.round(p.rMid)}, ${Math.round(p.gMid)}, ${Math.round(p.bMid)}, 0.24) 42%, rgba(6,7,10,0) 76%)`;
   });
 
   // Smoothly crossfade studio spotlight color over ~750ms when active SKU changes.
@@ -308,32 +277,6 @@ export default function ShowcaseOverlay() {
     if (!trackEl) return;
 
     const applyVisualProgress = (progress: number) => {
-      if (backdropRef.current) {
-        let rgb: [number, number, number];
-        if (progress < 0.18) {
-          const t = smoothStep(0.12, 0.18, progress);
-          rgb = mixRgb(VOID_RGB, MID_SLATE_RGB, t);
-        } else {
-          const t = smoothStep(0.18, 0.28, progress);
-          rgb = mixRgb(MID_SLATE_RGB, SLATE_RGB, t);
-        }
-        backdropRef.current.style.backgroundColor = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-      }
-
-      glowProxyRef.current.haloFade = 1 - smoothStep(0.14, 0.28, progress);
-      renderSpotlight.current();
-
-      if (watermarkRef.current) {
-        const wmOpacity = smoothStep(0.16, 0.28, progress);
-        watermarkRef.current.style.opacity = String(wmOpacity);
-        watermarkRef.current.style.transform = `translate3d(0, ${(1 - wmOpacity) * 16}px, 0)`;
-      }
-
-      if (crosshairRef.current) {
-        const chOpacity = 1 - smoothStep(0.16, 0.28, progress) * 0.45;
-        crosshairRef.current.style.opacity = String(chOpacity);
-      }
-
       if (scrollMeterRef.current) {
         scrollMeterRef.current.style.height = `${Math.round(progress * 100)}%`;
       }
@@ -416,11 +359,9 @@ export default function ShowcaseOverlay() {
 
   return (
     <>
-      {/* Layer 0: Deep Void + Color-Synced Radial Studio Spotlight -> Slate Backdrop (all pointer-events-none) */}
+      {/* Layer 0: Locked Deep Black (#06070A) + Full Color-Synced Studio Spotlight (0%-100% scroll) */}
       <div
-        ref={backdropRef}
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        style={{ backgroundColor: SHOWCASE_CONFIG.backdropVoid }}
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#06070A]"
       >
         <div
           ref={spotlightRef}
@@ -430,10 +371,7 @@ export default function ShowcaseOverlay() {
             backgroundImage: `radial-gradient(ellipse 46% 52% at 50% 46%, rgba(${initialGlowRgb[0]}, ${initialGlowRgb[1]}, ${initialGlowRgb[2]}, 0.36) 0%, rgba(${initialMidRgb[0]}, ${initialMidRgb[1]}, ${initialMidRgb[2]}, 0.24) 42%, rgba(6,7,10,0) 76%)`,
           }}
         />
-        <div
-          ref={crosshairRef}
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-        >
+        <div className="pointer-events-none absolute inset-0">
           <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-[rgba(255,255,255,0.08)]" />
           <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-[rgba(255,255,255,0.08)]" />
           <div className="pointer-events-none absolute top-1/2 left-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 border border-white/15" />
@@ -441,19 +379,6 @@ export default function ShowcaseOverlay() {
             className="pointer-events-none absolute top-1/2 left-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ backgroundColor: activeSku.glowHex }}
           />
-        </div>
-
-        <div
-          ref={watermarkRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col items-center justify-center opacity-0 select-none"
-        >
-          <p className="w-full text-center font-display text-[13vw] leading-[0.82] font-extrabold tracking-[0.06em] whitespace-nowrap text-white/[0.065] uppercase">
-            EXOSOLE
-          </p>
-          <p className="mt-2 w-full text-center font-display text-[6.4vw] leading-none font-bold tracking-[0.22em] whitespace-nowrap text-white/[0.055] uppercase">
-            COLLECTION-50
-          </p>
         </div>
       </div>
 

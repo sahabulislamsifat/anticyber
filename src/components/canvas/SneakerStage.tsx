@@ -35,9 +35,6 @@ const TGT_S3 = new THREE.Vector3(...STAGE_WAYPOINTS[3].target);
 const POS_S4 = new THREE.Vector3(...STAGE_WAYPOINTS[4].pos);
 const TGT_S4 = new THREE.Vector3(...STAGE_WAYPOINTS[4].target);
 
-const VOID_FOG_COLOR = new THREE.Color(SHOWCASE_CONFIG.backdropVoid);
-const SLATE_FOG_COLOR = new THREE.Color(SHOWCASE_CONFIG.backdropSlate);
-
 function smoothRange(x: number, edge0: number, edge1: number): number {
   const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
@@ -88,7 +85,6 @@ function sampleFiveStageScroll(progress: number, out: StageSample): void {
 }
 
 interface AtmosphereTargets {
-  fog: THREE.Fog | null;
   reflector: ComponentRef<typeof MeshReflectorMaterial> | null;
   bounceLight: THREE.PointLight | null;
   rearStreakLight: THREE.PointLight | null;
@@ -102,24 +98,18 @@ interface AtmosphereTargets {
 
 function syncStageAtmosphere(
   atmo: AtmosphereTargets,
-  scrollProgress: number,
-  finaleMix: number,
   dt: number,
 ): void {
   const colorLerp = 1 - Math.exp(-5.0 * dt);
   atmo.currentGlow.lerp(atmo.targetGlow, colorLerp);
   atmo.currentMid.lerp(atmo.targetMid, colorLerp);
 
-  const act2Mix = smoothRange(scrollProgress, 0.14, 0.28);
-
-  // 1. Soft floor bounce light + rear vertical streak light
+  // 1. Soft floor bounce light + rear vertical streak light across all scroll stages
   if (atmo.bounceLight) {
     atmo.bounceLight.color.copy(atmo.currentGlow);
-    atmo.bounceLight.intensity = THREE.MathUtils.lerp(0.85, 0.35, act2Mix);
   }
   if (atmo.rearStreakLight) {
     atmo.rearStreakLight.color.copy(atmo.currentGlow);
-    atmo.rearStreakLight.intensity = THREE.MathUtils.lerp(2.1, 0.9, act2Mix);
   }
 
   // 2. Dynamic Environment Lightformers (rear rim + floor bounce)
@@ -136,20 +126,11 @@ function syncStageAtmosphere(
     }
   }
 
-  // 3. Radial floor fog (Act 1 #06070A 6.5..14 -> Act 2 Slate #32383E)
-  if (atmo.fog) {
-    atmo.fog.color.copy(VOID_FOG_COLOR).lerp(SLATE_FOG_COLOR, act2Mix);
-    atmo.fog.near = THREE.MathUtils.lerp(6.5, 9.0, act2Mix);
-    atmo.fog.far = THREE.MathUtils.lerp(14.0, 18.0, act2Mix);
-  }
-
-  // 4. Satin reflective floor opacity (strong in Act 1, subtle in Act 2 cards, restored in Finale)
+  // 3. Consistent satin reflective floor opacity across all black studio stages
   if (atmo.reflector) {
-    const targetOpacity =
-      0.92 * (1 - act2Mix) + 0.16 * act2Mix * (1 - finaleMix) + 0.56 * finaleMix;
     atmo.reflector.opacity = THREE.MathUtils.damp(
       atmo.reflector.opacity,
-      targetOpacity,
+      0.92,
       6,
       dt,
     );
@@ -189,7 +170,6 @@ function StageRig({ wasDragRef }: StageRigProps) {
 
   const { camera, size } = useThree();
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const fogRef = useRef<THREE.Fog>(null);
   const reflectorRef = useRef<ComponentRef<typeof MeshReflectorMaterial>>(null);
   const bounceLightRef = useRef<THREE.PointLight>(null);
   const rearStreakLightRef = useRef<THREE.PointLight>(null);
@@ -272,7 +252,6 @@ function StageRig({ wasDragRef }: StageRigProps) {
 
     syncStageAtmosphere(
       {
-        fog: fogRef.current,
         reflector: reflectorRef.current,
         bounceLight: bounceLightRef.current,
         rearStreakLight: rearStreakLightRef.current,
@@ -283,8 +262,6 @@ function StageRig({ wasDragRef }: StageRigProps) {
         currentMid: atmoColorsRef.current.currentMid,
         targetMid: atmoColorsRef.current.targetMid,
       },
-      frameState.scrollProgress,
-      sample.finaleMix,
       dt,
     );
 
@@ -332,11 +309,7 @@ function StageRig({ wasDragRef }: StageRigProps) {
 
   return (
     <>
-      <fog
-        ref={fogRef}
-        attach="fog"
-        args={[SHOWCASE_CONFIG.backdropVoid, 6.5, 14]}
-      />
+      <fog attach="fog" args={["#06070A", 6.5, 14]} />
 
       <ambientLight intensity={0.28} />
       <directionalLight

@@ -52,9 +52,6 @@ export const SHOWCASE_CONFIG = {
   stage3Start: 0.64,
   stage4Start: 0.86,
   backdropVoid: "#06070A",
-  backdropObsidian: "#06070A",
-  backdropMid: "#1B1E24",
-  backdropSlate: "#32383E",
 } as const;
 
 export const STAGE_WAYPOINTS: Record<ZoneId, StageWaypoint> = {
