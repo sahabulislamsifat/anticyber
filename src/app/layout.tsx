@@ -32,7 +32,7 @@ export default function RootLayout({
       lang="en"
       className={`${syne.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-[#121316] font-mono text-[#f4f5f7] antialiased">
+      <body className="bg-[#06070a] font-mono text-[#f4f5f7] antialiased">
         {children}
       </body>
     </html>

@@ -34,9 +34,19 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
 }
 
-const OBSIDIAN_RGB = hexToRgb(SHOWCASE_CONFIG.backdropObsidian);
+const VOID_RGB = hexToRgb(SHOWCASE_CONFIG.backdropVoid);
 const MID_SLATE_RGB = hexToRgb(SHOWCASE_CONFIG.backdropMid);
 const SLATE_RGB = hexToRgb(SHOWCASE_CONFIG.backdropSlate);
+
+interface GlowProxy {
+  rGlow: number;
+  gGlow: number;
+  bGlow: number;
+  rMid: number;
+  gMid: number;
+  bMid: number;
+  haloFade: number;
+}
 
 function smoothStep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -240,11 +250,57 @@ export default function ShowcaseOverlay() {
   const activeSku = SNEAKERS[activeIndex];
 
   const backdropRef = useRef<HTMLDivElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
   const watermarkRef = useRef<HTMLDivElement>(null);
   const crosshairRef = useRef<HTMLDivElement>(null);
   const scanReadoutRef = useRef<HTMLSpanElement>(null);
   const scanBarRef = useRef<HTMLDivElement>(null);
   const scrollMeterRef = useRef<HTMLDivElement>(null);
+
+  const initialGlowRgb = hexToRgb(SNEAKERS[0].stageGlow);
+  const initialMidRgb = hexToRgb(SNEAKERS[0].stageMid);
+  const glowProxyRef = useRef<GlowProxy>({
+    rGlow: initialGlowRgb[0],
+    gGlow: initialGlowRgb[1],
+    bGlow: initialGlowRgb[2],
+    rMid: initialMidRgb[0],
+    gMid: initialMidRgb[1],
+    bMid: initialMidRgb[2],
+    haloFade: 1,
+  });
+
+  const renderSpotlight = useRef(() => {
+    if (!spotlightRef.current) return;
+    const p = glowProxyRef.current;
+    // Act 1: 36% stageGlow -> 24% stageMid -> 0% void
+    // Act 2: fades smoothly down to a subtle 14% accent halo behind watermark
+    const alphaGlow = 0.14 + 0.22 * p.haloFade;
+    const alphaMid = 0.06 + 0.18 * p.haloFade;
+    spotlightRef.current.style.backgroundImage = `radial-gradient(ellipse 46% 52% at 50% 46%, rgba(${Math.round(p.rGlow)}, ${Math.round(p.gGlow)}, ${Math.round(p.bGlow)}, ${alphaGlow.toFixed(3)}) 0%, rgba(${Math.round(p.rMid)}, ${Math.round(p.gMid)}, ${Math.round(p.bMid)}, ${alphaMid.toFixed(3)}) 42%, rgba(6,7,10,0) 76%)`;
+  });
+
+  // Smoothly crossfade studio spotlight color over ~750ms when active SKU changes.
+  useEffect(() => {
+    const [rGlow, gGlow, bGlow] = hexToRgb(activeSku.stageGlow);
+    const [rMid, gMid, bMid] = hexToRgb(activeSku.stageMid);
+    const tween = gsap.to(glowProxyRef.current, {
+      rGlow,
+      gGlow,
+      bGlow,
+      rMid,
+      gMid,
+      bMid,
+      duration: 0.75,
+      ease: "power2.inOut",
+      overwrite: "auto",
+      onUpdate: () => {
+        renderSpotlight.current();
+      },
+    });
+    return () => {
+      tween.kill();
+    };
+  }, [activeSku.stageGlow, activeSku.stageMid]);
 
   // GSAP ScrollTrigger 5-stage choreography over the 500vh scroll track.
   useEffect(() => {
@@ -256,13 +312,16 @@ export default function ShowcaseOverlay() {
         let rgb: [number, number, number];
         if (progress < 0.18) {
           const t = smoothStep(0.12, 0.18, progress);
-          rgb = mixRgb(OBSIDIAN_RGB, MID_SLATE_RGB, t);
+          rgb = mixRgb(VOID_RGB, MID_SLATE_RGB, t);
         } else {
           const t = smoothStep(0.18, 0.28, progress);
           rgb = mixRgb(MID_SLATE_RGB, SLATE_RGB, t);
         }
         backdropRef.current.style.backgroundColor = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
       }
+
+      glowProxyRef.current.haloFade = 1 - smoothStep(0.14, 0.28, progress);
+      renderSpotlight.current();
 
       if (watermarkRef.current) {
         const wmOpacity = smoothStep(0.16, 0.28, progress);
@@ -357,12 +416,20 @@ export default function ShowcaseOverlay() {
 
   return (
     <>
-      {/* Layer 0: Obsidian -> Slate Backdrop, Architectural Crosshair, Act 2 Watermark (all pointer-events-none) */}
+      {/* Layer 0: Deep Void + Color-Synced Radial Studio Spotlight -> Slate Backdrop (all pointer-events-none) */}
       <div
         ref={backdropRef}
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        style={{ backgroundColor: SHOWCASE_CONFIG.backdropObsidian }}
+        style={{ backgroundColor: SHOWCASE_CONFIG.backdropVoid }}
       >
+        <div
+          ref={spotlightRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: `radial-gradient(ellipse 46% 52% at 50% 46%, rgba(${initialGlowRgb[0]}, ${initialGlowRgb[1]}, ${initialGlowRgb[2]}, 0.36) 0%, rgba(${initialMidRgb[0]}, ${initialMidRgb[1]}, ${initialMidRgb[2]}, 0.24) 42%, rgba(6,7,10,0) 76%)`,
+          }}
+        />
         <div
           ref={crosshairRef}
           className="pointer-events-none absolute inset-0 transition-opacity duration-300"

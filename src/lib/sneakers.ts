@@ -26,6 +26,8 @@ export interface SneakerSKU {
   readonly modelPath: string;
   readonly accentHex: string;
   readonly glowHex: string;
+  readonly stageGlow: string;
+  readonly stageMid: string;
   readonly coreLabel: string;
   readonly polymerTag: string;
   readonly zones: readonly [ZoneBreakdown, ZoneBreakdown, ZoneBreakdown];
@@ -43,13 +45,15 @@ export const DRACO_DECODER_PATH = "/draco/";
 export const SHOWCASE_CONFIG = {
   normalizedMaxDimension: 2.0,
   outsoleGroundY: -0.35,
+  floorY: -0.46,
   cameraFov: 34,
   stage1Start: 0.18,
   stage2Start: 0.40,
   stage3Start: 0.64,
   stage4Start: 0.86,
-  backdropObsidian: "#121316",
-  backdropMid: "#262B31",
+  backdropVoid: "#06070A",
+  backdropObsidian: "#06070A",
+  backdropMid: "#1B1E24",
   backdropSlate: "#32383E",
 } as const;
 
@@ -95,6 +99,8 @@ export const SNEAKERS: readonly SneakerSKU[] = [
     modelPath: "/models/ex-01-solar-stride.glb",
     accentHex: "#FF5A00",
     glowHex: "#FF5A00",
+    stageGlow: "#FF5500",
+    stageMid: "#5C1900",
     coreLabel: "Amber",
     polymerTag: "AMBER-50 CORE",
     zones: [
@@ -153,6 +159,8 @@ export const SNEAKERS: readonly SneakerSKU[] = [
     modelPath: "/models/ex-02-amethyst-exosole.glb",
     accentHex: "#8B2FC9",
     glowHex: "#A855F7",
+    stageGlow: "#7E22CE",
+    stageMid: "#2E0B52",
     coreLabel: "Amethyst",
     polymerTag: "AMETHYST-50 CORE",
     zones: [
@@ -211,6 +219,8 @@ export const SNEAKERS: readonly SneakerSKU[] = [
     modelPath: "/models/ex-03-luminous-velocity.glb",
     accentHex: "#0066FF",
     glowHex: "#3B82F6",
+    stageGlow: "#0055FF",
+    stageMid: "#001C5C",
     coreLabel: "Cobalt",
     polymerTag: "COBALT-50 CORE",
     zones: [
@@ -269,6 +279,8 @@ export const SNEAKERS: readonly SneakerSKU[] = [
     modelPath: "/models/ex-04-emerald-exosole.glb",
     accentHex: "#00A859",
     glowHex: "#10B981",
+    stageGlow: "#00A859",
+    stageMid: "#003B1F",
     coreLabel: "Emerald",
     polymerTag: "EMERALD-50 CORE",
     zones: [

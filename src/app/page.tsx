@@ -4,7 +4,7 @@ import ShowcaseOverlay from "@/components/hud/ShowcaseOverlay";
 
 export default function HomePage() {
   return (
-    <main className="relative w-full bg-[#121316]">
+    <main className="relative w-full bg-[#06070a]">
       {/* Fixed Loading Telemetry, 3D WebGL Stage, and Brutalist-Cyber HUD */}
       <Preloader />
       <SneakerStageClient />
